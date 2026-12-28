@@ -1,0 +1,55 @@
+{
+  "name": "configure_wsl",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": { "moby": false },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/stuartleeks/dev-container-features/shell-history:0": {}
+  },
+  "remoteUser": "vscode",
+  "remoteEnv": {
+    "EDITOR": "vim",
+    "ANSIBLE_LOCALHOST_WARNING": "false",
+    "PATH": "${containerWorkspaceFolder}/.devcontainer/bin:/home/vscode/.local/bin:${containerEnv:PATH}"
+  },
+  // Keeps .claude.json in the mounted folder too; by default it sits next to ~/.claude.
+  "containerEnv": { "CLAUDE_CONFIG_DIR": "/home/vscode/.claude" },
+  // Docker refuses to start the container when a bind-mount source is missing.
+  "initializeCommand": "mkdir -p -m 700 \"$HOME/.config/devcontainers/configure_wsl/claude\"",
+  "mounts": [
+    "source=${localEnv:HOME}/.config/devcontainers/configure_wsl/claude,target=/home/vscode/.claude,type=bind"
+  ],
+  "postCreateCommand": "bash .devcontainer/post_create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "redhat.ansible",
+        "redhat.vscode-yaml",
+        "samuelcolvin.jinjahtml",
+        "timonwong.shellcheck",
+        "foxundermoon.shell-format",
+        "vscodevim.vim",
+        "eamodio.gitlens",
+        "streetsidesoftware.code-spell-checker",
+        "Anthropic.claude-code"
+      ],
+      "settings": {
+        "editor.tabSize": 2,
+        "editor.fontSize": 12,
+        "editor.lineNumbers": "relative",
+        "editor.wordBasedSuggestions": "off",
+        "editor.acceptSuggestionOnEnter": "smart",
+        "vim.smartRelativeLine": true,
+        "vim.showMarksInGutter": true,
+        "vim.useSystemClipboard": true,
+        "files.associations": {
+          "**/wsl-conf/*.yml": "ansible",
+          "**/git-configuration/*.yaml": "ansible",
+          "**/vim_configuration/*.yaml": "ansible",
+          "**/az_cli_install/*.yaml": "ansible",
+          "**/terraform_install/*.yaml": "ansible"
+        }
+      }
+    }
+  }
+}

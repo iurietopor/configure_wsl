@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Run a playbook on a clean system, then throw the system away.
+
+  try <wsl|git|vim|az|terraform> [ubuntu|debian|kali] [--shell]
+
+  --shell   open a shell in the system afterwards, even if the playbook failed
+EOF
+  exit "${1:-1}"
+}
+
+playbook="" distro="ubuntu" shell=0
+for arg in "$@"; do
+  case "${arg}" in
+    wsl | git | vim | az | terraform) playbook="${arg}" ;;
+    ubuntu | debian | kali) distro="${arg}" ;;
+    --shell) shell=1 ;;
+    -h | --help) usage 0 ;;
+    *) echo "Unknown argument: ${arg}" >&2; usage >&2 ;;
+  esac
+done
+[[ -n "${playbook}" ]] || usage >&2
+
+email="name.surname@example.com"
+case "${playbook}" in
+  wsl) dir=wsl-conf; run=(wsl_conf.yml -e '{"lines_count": 2}') ;;
+  git) dir=git-configuration; run=(git-config.yaml -e "email=${email}") ;;
+  vim) dir=vim_configuration; run=(vim-config.yaml -e "email=${email}") ;;
+  az) dir=az_cli_install; run=(azure_cli_install.yaml) ;;
+  terraform) dir=terraform_install; run=(terr_install.yaml) ;;
+esac
+case "${distro}" in
+  ubuntu) base=ubuntu:24.04 ;;
+  debian) base=debian:13 ;;
+  kali) base=kalilinux/kali-rolling ;;
+esac
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+image="configure-wsl-try:${distro}"
+docker build --quiet --build-arg "BASE=${base}" -t "${image}" "${repo}/.devcontainer/try" > /dev/null
+
+tty=()
+if ((shell)); then tty=(-it); fi
+
+# The playbook gets a copy because it links dotfiles into, and writes files to, its own folder.
+# shellcheck disable=SC2016
+docker run --rm "${tty[@]}" -e "TRY_SHELL=${shell}" \
+  -v "${repo}/${dir}:/src:ro" "${image}" bash -c '
+    cp -r /src "$HOME/$1" && cd "$HOME/$1" || exit
+    # A submodule'\''s .git points outside the copy, which makes every git command fail.
+    rm -f .git
+    ansible-playbook "${@:2}"
+    rc=$?
+    if [ "$TRY_SHELL" = 1 ]; then bash -l; fi
+    exit "$rc"
+  ' try "${dir}" "${run[@]}"
