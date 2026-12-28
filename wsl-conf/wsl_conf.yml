@@ -1,49 +1,39 @@
 ---
-  - name: Configure wsl at once
-    hosts: localhost
-    gather_facts: yes
-    become: no
-    vars:
-      term_promts_lines: "{{ lines_count }}"  #how many lines. use 2 for like kali
-      bashrc: "{{ ansible_env.HOME }}/.bashrc"
-      bh_profile: "{{ ansible_env.HOME }}/.profile"
+- name: Configure wsl at once
+  hosts: localhost
+  gather_facts: true
+  become: false
+  vars:
+    term_promts_lines: "{{ lines_count }}"  # how many lines. use 2 for like kali
+    bashrc: "{{ ansible_facts['env']['HOME'] }}/.bashrc"
+    bh_profile: "{{ ansible_facts['env']['HOME'] }}/.profile"
 
-    tasks: 
-      - name: remove original files
-        file:
-          path: "{{ bashrc }}"
-          state: absent
+  tasks:
+    - name: Remove original files
+      ansible.builtin.file:
+        path: "{{ bashrc }}"
+        state: absent
 
-      - name: Creat symbolic link
-        file:
-          src: "{{ ansible_env.PWD }}/.bashrc"
-          dest: "{{ bashrc }}"
-          state: link
-          mode: '0644'
+    - name: Creat symbolic link
+      ansible.builtin.file:
+        src: "{{ playbook_dir }}/.bashrc"
+        dest: "{{ bashrc }}"
+        state: link
+        mode: '0644'
 
-      - name: Load .profile 
-        shell: source {{ ansible_env.HOME }}/.profile
-        args:
-          executable: /bin/bash
+    - name: Set up the two-line prompt
+      when: term_promts_lines | int == 2
+      block:
+        - name: Remove original file
+          ansible.builtin.file:
+            path: "{{ bh_profile }}"
+            state: absent
 
-      - block:
-          - name: remove original file
-            file:
-              path: "{{ bh_profile }}"
-              state: absent
-
-          - name: Create symbolic link
-            file:
-              src: "{{ ansible_env.PWD }}/.bh_profile"
-              dest: "{{ bh_profile }}"
-              state: link
-              mode: '0644'
-
-          - name: Load .profile 
-            shell: source {{ ansible_env.HOME }}/.profile
-            args:
-              executable: /bin/bash
-        when: term_promts_lines == 2
+        - name: Create symbolic link
+          ansible.builtin.file:
+            src: "{{ playbook_dir }}/.bh_profile"
+            dest: "{{ bh_profile }}"
+            state: link
+            mode: '0644'
 
 # ```
-              

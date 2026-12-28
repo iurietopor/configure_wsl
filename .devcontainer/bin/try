@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Run a playbook on a clean system, then throw the system away.
 
-  try <wsl|git|vim|az|terraform> [ubuntu|debian|kali] [--shell]
+  try <wsl|git|vim|az|terraform> [ubuntu|ubuntu-22.04|ubuntu-26.04|debian|kali] [--shell]
 
   --shell   open a shell in the system afterwards, even if the playbook failed
 EOF
@@ -16,7 +16,7 @@ playbook="" distro="ubuntu" shell=0
 for arg in "$@"; do
   case "${arg}" in
     wsl | git | vim | az | terraform) playbook="${arg}" ;;
-    ubuntu | debian | kali) distro="${arg}" ;;
+    ubuntu | ubuntu-22.04 | ubuntu-26.04 | debian | kali) distro="${arg}" ;;
     --shell) shell=1 ;;
     -h | --help) usage 0 ;;
     *) echo "Unknown argument: ${arg}" >&2; usage >&2 ;;
@@ -34,6 +34,7 @@ case "${playbook}" in
 esac
 case "${distro}" in
   ubuntu) base=ubuntu:24.04 ;;
+  ubuntu-*) base="${distro/-/:}" ;;
   debian) base=debian:13 ;;
   kali) base=kalilinux/kali-rolling ;;
 esac
